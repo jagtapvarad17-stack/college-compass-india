@@ -1,0 +1,114 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+model User {
+  id              String            @id @default(cuid())
+  name            String
+  email           String            @unique
+  password        String
+  role            Role              @default(STUDENT)
+  createdAt       DateTime          @default(now())
+  reviews         Review[]
+  savedColleges   SavedCollege[]
+  comparisons     ComparisonHistory[]
+  recentlyViewed  RecentlyViewed[]
+}
+
+model College {
+  id                  String              @id @default(cuid())
+  name                String
+  image               String
+  description         String              @db.Text
+  state               String
+  city                String
+  fees                Int
+  rating              Float               @default(0)
+  nirfRanking         Int?
+  naacGrade           String?
+  averagePackage      Float
+  highestPackage      Float
+  placementPercentage Float
+  facilities          String[]
+  viewCount           Int                 @default(0)
+  createdAt           DateTime            @default(now())
+  courses             Course[]
+  reviews             Review[]
+  savedBy             SavedCollege[]
+  comparedIn          ComparisonCollege[]
+  recentlyViewedBy    RecentlyViewed[]
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  collegeId   String
+  college     College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  courseName  String
+  duration    String
+  fees        Int
+  createdAt   DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Float
+  comment   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model SavedCollege {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, collegeId])
+}
+
+model ComparisonHistory {
+  id             String              @id @default(cuid())
+  userId         String
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comparisonName String
+  shareToken     String              @unique @default(cuid())
+  createdAt      DateTime            @default(now())
+  colleges       ComparisonCollege[]
+}
+
+model ComparisonCollege {
+  id                  String            @id @default(cuid())
+  comparisonHistoryId String
+  comparisonHistory   ComparisonHistory @relation(fields: [comparisonHistoryId], references: [id], onDelete: Cascade)
+  collegeId           String
+  college             College           @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+}
+
+model RecentlyViewed {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  viewedAt  DateTime @default(now())
+
+  @@unique([userId, collegeId])
+}
